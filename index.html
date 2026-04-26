@@ -8,20 +8,21 @@
 <!-- Firebase SDK -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   // =====================================================
   // COLE SUAS CREDENCIAIS DO firebase-config.js AQUI:
   // =====================================================
-  const firebaseConfig = {
-    apiKey: "SUA_API_KEY_AQUI",
-    authDomain: "SEU_AUTH_DOMAIN.firebaseapp.com",
-    projectId: "SEU_PROJECT_ID",
-    storageBucket: "SEU_STORAGE_BUCKET.appspot.com",
-    messagingSenderId: "SEU_MESSAGING_SENDER_ID",
-    appId: "SEU_APP_ID"
-  };
+const firebaseConfig = {
+  apiKey: "AIzaSyD-9_imQYXCei-85-uKwuaa4IWK6vFUEZo",
+  authDomain: "julixx-2a581.firebaseapp.com",
+  projectId: "julixx-2a581",
+  storageBucket: "julixx-2a581.firebasestorage.app",
+  messagingSenderId: "279380592530",
+  appId: "1:279380592530:web:989562c4dc5a6e72d4e34b",
+  measurementId: "G-6QWB92B5ES"
+};
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -80,6 +81,41 @@
   };
 
   window.doLogout = () => signOut(auth);
+
+  window.openChangePwModal = () => {
+    document.getElementById('pw-modal').classList.remove('hidden');
+    document.getElementById('pw-current').value = '';
+    document.getElementById('pw-new').value = '';
+    document.getElementById('pw-confirm').value = '';
+    document.getElementById('pw-error').textContent = '';
+    document.getElementById('pw-success').textContent = '';
+  };
+
+  window.closeChangePwModal = () => document.getElementById('pw-modal').classList.add('hidden');
+
+  window.doChangePassword = async () => {
+    const current = document.getElementById('pw-current').value;
+    const newPass = document.getElementById('pw-new').value;
+    const confirm = document.getElementById('pw-confirm').value;
+    const errEl   = document.getElementById('pw-error');
+    const succEl  = document.getElementById('pw-success');
+    errEl.textContent = ''; succEl.textContent = '';
+
+    if (!current)           { errEl.textContent = 'Informe sua senha atual.'; return; }
+    if (newPass.length < 6) { errEl.textContent = 'Nova senha deve ter ao menos 6 caracteres.'; return; }
+    if (newPass !== confirm) { errEl.textContent = 'As senhas não coincidem.'; return; }
+
+    try {
+      const credential = EmailAuthProvider.credential(currentUser.email, current);
+      await reauthenticateWithCredential(currentUser, credential);
+      await updatePassword(currentUser, newPass);
+      succEl.textContent = 'Senha alterada com sucesso! 💜';
+      setTimeout(() => closeChangePwModal(), 1800);
+    } catch(e) {
+      errEl.textContent = (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential')
+        ? 'Senha atual incorreta.' : 'Erro: ' + e.message;
+    }
+  };
 
   // ─── NAVEGAÇÃO ────────────────────────────────────────
   window.showSection = (id) => {
@@ -611,6 +647,19 @@
   }
 
   .btn-logout:hover { background: rgba(201,168,76,0.4); }
+
+  .btn-changepw {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: white;
+    border-radius: 8px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background 0.2s;
+  }
+
+  .btn-changepw:hover { background: rgba(255,255,255,0.2); }
 
   /* ── BOTTOM NAV ───────────────────────────────── */
   .bottom-nav {
@@ -1293,6 +1342,7 @@
     <div class="topbar-logo">✨ Julia Granger</div>
     <div class="topbar-right">
       <span class="user-chip" id="user-email"></span>
+      <button class="btn-changepw" onclick="openChangePwModal()" title="Alterar senha">🔑</button>
       <button class="btn-logout" onclick="doLogout()">Sair</button>
     </div>
   </div>
@@ -1536,6 +1586,31 @@
         <button class="btn-gold" type="button" onclick="saveTask()">Salvar ✨</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- ── CHANGE PASSWORD MODAL ── -->
+<div id="pw-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeChangePwModal()">
+  <div class="modal-box">
+    <h3 class="modal-title">🔑 Alterar Senha</h3>
+    <div class="form-group">
+      <label class="form-label">Senha atual</label>
+      <input class="form-input" type="password" id="pw-current" placeholder="Digite sua senha atual"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nova senha</label>
+      <input class="form-input" type="password" id="pw-new" placeholder="Mínimo 6 caracteres"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirmar nova senha</label>
+      <input class="form-input" type="password" id="pw-confirm" placeholder="Repita a nova senha"/>
+    </div>
+    <div class="error-msg" id="pw-error"></div>
+    <div style="color:#2ecc71;font-size:0.88rem;text-align:center;min-height:18px;" id="pw-success"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" type="button" onclick="closeChangePwModal()">Cancelar</button>
+      <button class="btn-primary" type="button" onclick="doChangePassword()" style="padding:10px 20px;">Salvar ✨</button>
+    </div>
   </div>
 </div>
 
